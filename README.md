@@ -24,6 +24,48 @@
 - [简易教程](https://blog.kituin.fun/text/minecraft/multi/02/)
 - QQ群帮助 220942914
 
+## AI 开发助手 Skill
+
+仓库提供 [modmultiversion skill](skills/modmultiversion/SKILL.md)，帮助 AI 开发助手正确选择 `origin` 源文件、编写条件注释、配置别名、运行命令行同步及排查多版本问题。
+
+### 安装到 Codex
+
+下载或克隆本仓库后，在仓库根目录执行。默认安装到用户的 `~/.codex/skills/`；设置了 `CODEX_HOME` 时使用其 `skills/` 目录。
+
+Windows PowerShell：
+
+```powershell
+$skillBase = if ($env:CODEX_HOME) { Join-Path $env:CODEX_HOME 'skills' } else { Join-Path $env:USERPROFILE '.codex/skills' }
+$skillTarget = Join-Path $skillBase 'modmultiversion'
+if (Test-Path -LiteralPath $skillTarget) { throw "Skill 已存在，请先核对本地改动后再更新：$skillTarget" }
+New-Item -ItemType Directory -Path $skillBase -Force | Out-Null
+Copy-Item -LiteralPath './skills/modmultiversion' -Destination $skillTarget -Recurse
+```
+
+macOS / Linux：
+
+```sh
+skill_base="${CODEX_HOME:-$HOME/.codex}/skills"
+mkdir -p "$skill_base"
+if [ -e "$skill_base/modmultiversion" ]; then
+  echo "Skill 已存在，请先核对本地改动后再更新。"
+else
+  cp -R ./skills/modmultiversion "$skill_base/modmultiversion"
+fi
+```
+
+在需要开发的模组项目中调用，例如：
+
+```text
+使用 $modmultiversion 为当前项目增加 Fabric 1.21.1 支持，复用现有 origin，并验证生成结果。
+
+使用 $modmultiversion 将这个类在不同版本中的类型差异改为别名映射。
+
+使用 $modmultiversion 排查为什么 forge/origin 中的修改没有同步到目标版本。
+```
+
+其他支持 `SKILL.md` 的 AI 助手，可将整个 `skills/modmultiversion/` 目录安装到其对应的 skill 目录，保留 `references/`。该 skill 提供工具使用指导，仍需项目实际安装 ModMultiVersion 插件或准备 ModMultiVersionTool JAR。
+
 ## 使用该插件开发的模组/插件
 
 - [ChatImage](https://github.com/kitUIN/ChatImage)

@@ -1,0 +1,4 @@
+interface:
+  display_name: "ModMultiVersion"
+  short_description: "使用 ModMultiVersion 配置、同步和维护 Minecraft 多版本模组"
+  default_prompt: "使用 $modmultiversion 检查当前模组项目的源目录与配置，完成多版本适配、同步和验证。"
