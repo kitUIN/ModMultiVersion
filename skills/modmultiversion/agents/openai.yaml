@@ -1,4 +1,4 @@
 interface:
-  display_name: "ModMultiVersion"
-  short_description: "使用 ModMultiVersion 配置、同步和维护 Minecraft 多版本模组"
-  default_prompt: "使用 $modmultiversion 检查当前模组项目的源目录与配置，完成多版本适配、同步和验证。"
+  display_name: "ModMultiVersion 多版本同步"
+  short_description: "在 Minecraft 项目中配置模板、编写版本条件并验证多加载器同步结果"
+  default_prompt: "使用 $modmultiversion 检查当前项目的目录和版本配置，接入 ModMultiVersion 并验证生成结果。"

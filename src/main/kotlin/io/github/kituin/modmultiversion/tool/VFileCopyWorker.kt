@@ -9,12 +9,13 @@ import java.nio.file.Path
 import kotlin.io.path.pathString
 
 class VFileCopyWorker(private val moduleContentRoot: VirtualFile) : IFileCopyWorker {
-
+    var hasWritten = false
+        private set
 
     override fun copy(targetFilePath: Path, content: ByteArray) {
         moduleContentRoot.findFile(targetFilePath.pathString)?.let {
-//            println("Copying ${targetFilePath.pathString} to $it")
             it.writeBytes(content)
+            hasWritten = true
             it.refresh(false, true)
         }
     }

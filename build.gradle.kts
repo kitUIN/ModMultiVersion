@@ -30,7 +30,25 @@ dependencies {
     implementation("io.github.kituin:ModMultiVersionTool:${toolVersion}")
 }
 
+val skillFiles = fileTree("skills") {
+    include("modmultiversion/SKILL.md", "modmultiversion/agents/openai.yaml", "modmultiversion/references/*.md")
+}
+
 tasks {
+    buildPlugin {
+        from(skillFiles) {
+            into("skills")
+        }
+    }
+    val skillZip by registering(Zip::class) {
+        archiveFileName.set("modmultiversion-skill.zip")
+        destinationDirectory.set(layout.buildDirectory.dir("distributions"))
+        from(skillFiles)
+    }
+    assemble {
+        dependsOn(skillZip)
+    }
+
     // Set the JVM compatibility versions
     withType<JavaCompile> {
         sourceCompatibility = "17"
@@ -41,8 +59,8 @@ tasks {
     }
     patchPluginXml {
         sinceBuild.set("232")
-        // Leave the upper build bound empty to allow installation on future IDE versions.
-        untilBuild.set("")
+        // Omit the upper bound entirely. An empty XML attribute is invalid.
+        untilBuild.set(provider { null })
     }
 
     signPlugin {

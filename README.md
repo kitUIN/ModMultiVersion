@@ -30,9 +30,16 @@
 
 ### 安装到 Codex
 
-下载或克隆本仓库后，在仓库根目录执行。默认安装到用户的 `~/.codex/skills/`；设置了 `CODEX_HOME` 时使用其 `skills/` 目录。
+从 [GitHub Releases](https://github.com/kitUIN/ModMultiVersion/releases) 下载 `modmultiversion-skill.zip`。解压后保留完整的 `modmultiversion/` 文件夹，按需要选择安装位置。
 
-Windows PowerShell：
+- **仅当前项目**　放到项目根目录的 `.agents/skills/modmultiversion/`。
+- **本机所有项目**　放到 `~/.codex/skills/modmultiversion/`。设置了 `CODEX_HOME` 时放到 `$CODEX_HOME/skills/modmultiversion/`。
+
+从 0.20.6 起，插件 ZIP 的 `ModMultiVersion/skills/modmultiversion/` 也包含同一份技能。安装 IDEA 插件不会自动修改 Codex 配置。
+
+如果已克隆本仓库，也可以在仓库根目录用以下命令安装到用户目录。
+
+**Windows PowerShell**
 
 ```powershell
 $skillBase = if ($env:CODEX_HOME) { Join-Path $env:CODEX_HOME 'skills' } else { Join-Path $env:USERPROFILE '.codex/skills' }
@@ -42,7 +49,7 @@ New-Item -ItemType Directory -Path $skillBase -Force | Out-Null
 Copy-Item -LiteralPath './skills/modmultiversion' -Destination $skillTarget -Recurse
 ```
 
-macOS / Linux：
+**macOS / Linux**
 
 ```sh
 skill_base="${CODEX_HOME:-$HOME/.codex}/skills"
@@ -54,7 +61,7 @@ else
 fi
 ```
 
-在需要开发的模组项目中调用，例如：
+在模组项目中可以这样调用技能。
 
 ```text
 使用 $modmultiversion 为当前项目增加 Fabric 1.21.1 支持，复用现有 origin，并验证生成结果。

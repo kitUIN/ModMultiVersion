@@ -1,7 +1,6 @@
 package io.github.kituin.modmultiversion
 
 import com.intellij.openapi.diagnostic.Logger
-import com.intellij.openapi.fileEditor.FileDocumentManager
 import io.github.kituin.modmultiversiontool.FileHelper
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.roots.ProjectRootManager
@@ -42,7 +41,6 @@ class FileSaveListener(private val project: Project?) : BulkFileListener {
         fileHelper: FileHelper,
         ignore: List<String> = mutableListOf()
     ) {
-        val manager = FileDocumentManager.getInstance()
         loaders.forEach { loaderF ->
             if ((loader == null && moduleContentRoot.findFile("${loaderF}/origin/$targetFileName") != null) ||
                 (loader != null && loader != loaderF)
@@ -54,10 +52,6 @@ class FileSaveListener(private val project: Project?) : BulkFileListener {
                         loaderFile.name, loaderF, getAlias(), true, getCommentMode()
                     )
                     logger.info("File Saved: ${loaderFile.path}/$targetFileName")
-//                    moduleContentRoot.findFile("${loaderFile.path}/$targetFileName")?.let {
-//                        manager.reloadFromDisk(manager.getDocument(it)!!)
-//                        logger.info("File reloadFromDisk: ${loaderFile.path}/$targetFileName")
-//                    }
                 }
             }
 
@@ -69,39 +63,39 @@ class FileSaveListener(private val project: Project?) : BulkFileListener {
         sourceFile: File,
         loaders: List<String>,
         moduleContentRoot: VirtualFile,
-        fileHelper: FileHelper
+        projectPath: String
     ) {
+        val worker = VFileCopyWorker(moduleContentRoot)
+        val fileHelper = FileHelper(projectPath, worker)
         val targetFileName = relativePath.substringAfter("origin/", relativePath)
-        val loader = loaders.firstOrNull { relativePath.startsWith(it) }
-        if (relativePath.startsWith("${loader}/origin/") || relativePath.startsWith("origin/")) {
+        val loader = loaders.firstOrNull { relativePath.startsWith("$it/") }
+        if (relativePath.startsWith("origin/") || (loader != null && relativePath.startsWith("$loader/origin/"))) {
             copyFile(sourceFile, moduleContentRoot, targetFileName, loader, loaders, fileHelper)
         } else {
             // 反向更新
             val sourcePath = Path(relativePath)
-            if (sourcePath.nameCount < 3) return
+            if (loader == null || sourcePath.nameCount < 3) return
             val folder = sourcePath.getName(1).name
             val subPath = sourcePath.subpath(2, sourcePath.nameCount).invariantSeparatorsPathString
-            val forwardPathName = "${fileHelper.projectPath}/$loader/origin/$subPath"
-            var forwardPath = Path(forwardPathName)
-            if (moduleContentRoot.findFile(forwardPathName) == null) {
-                forwardPath = Path(fileHelper.projectPath, "origin", subPath)
-                if (!forwardPath.exists()) return
-            }
+            val loaderTemplate = Path(projectPath, loader, "origin", subPath)
+            val isLoaderSpecific = loaderTemplate.exists()
+            val forwardPath = if (isLoaderSpecific) loaderTemplate else Path(projectPath, "origin", subPath)
+            if (!forwardPath.isRegularFile()) return
             fileHelper.copy(
                 sourceFile,
                 forwardPath,
                 folder,
-                loader!!,
+                loader,
                 getAlias(),
                 false,
                 getCommentMode()
             )
+            // A protected ONEWAY template or an unchanged file must not trigger sibling updates.
+            if (!worker.hasWritten) return
             logger.info("File Reversed: ${forwardPath.invariantSeparatorsPathString}")
             copyFile(
                 forwardPath.toFile(), moduleContentRoot, subPath,
-                loaders.firstOrNull {
-                    forwardPath.invariantSeparatorsPathString.removePrefix("${fileHelper.projectPath}/").startsWith(it)
-                }, loaders, fileHelper, mutableListOf(folder)
+                if (isLoaderSpecific) loader else null, loaders, fileHelper, listOf(folder)
             )
         }
     }
@@ -126,10 +120,9 @@ class FileSaveListener(private val project: Project?) : BulkFileListener {
                 if (!file.isDirectory && file.path.startsWith(projectPath)) {
                     val moduleContentRoot =
                         ProjectRootManager.getInstance(project).fileIndex.getContentRootForFile(file) ?: return
-                    val fileHelper = FileHelper(projectPath, VFileCopyWorker(moduleContentRoot))
                     val relativePath = file.path.removePrefix("$projectPath/")
                     val sourceFile = File(file.path)
-                    processFile(relativePath, sourceFile, loaders, moduleContentRoot, fileHelper)
+                    processFile(relativePath, sourceFile, loaders, moduleContentRoot, projectPath)
                 }
             }
         }

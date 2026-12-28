@@ -8,13 +8,13 @@ on:
 jobs:
   build:
     runs-on: windows-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout source
-        uses: actions/checkout@v2
-      - name: Get version
-        shell: pwsh
-        run: |
-          echo "${{ github.ref_name }}"
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Chose JDK 21
         uses: actions/setup-java@v4
         with:
@@ -22,18 +22,19 @@ jobs:
           distribution: 'temurin'
       - name: Build
         run: |
-          ./gradlew clean build
-      - name: Jetbrains Upload
-        shell: cmd
-        run: |
-          curl -i --header "Authorization: Bearer ${{ secrets.jetbrainsToken }}" -F pluginId=24872 -F file=@build/distributions/ModMultiVersion-${{ github.ref_name }}.zip https://plugins.jetbrains.com/plugin/uploadPlugin
-
+          ./gradlew clean build verifyPluginStructure
       - name: Create GitHub release
-        uses: marvinpinto/action-automatic-releases@latest
-        with:
-          repo_token: "${{ secrets.TOKEN }}"
-          automatic_release_tag: ${{ github.ref_name }}
-          title: ${{ github.ref_name }}
-          prerelease: false
-          files: |
-            build/distributions/*
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-from-tag \
+            "build/distributions/ModMultiVersion-$GITHUB_REF_NAME.zip" build/distributions/modmultiversion-skill.zip
+      - name: Upload plugin to JetBrains Marketplace
+        env:
+          JETBRAINS_TOKEN: ${{ secrets.jetbrainsToken }}
+        shell: bash
+        run: |
+          curl --fail-with-body --show-error --silent --header "Authorization: Bearer $JETBRAINS_TOKEN" \
+            -F pluginId=24872 -F "file=@build/distributions/ModMultiVersion-$GITHUB_REF_NAME.zip" \
+            https://plugins.jetbrains.com/plugin/uploadPlugin
